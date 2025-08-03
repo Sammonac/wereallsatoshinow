@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bitcoin Merch & Live BTC Price | We're All Satoshi Now</title>
+    <meta name="description" content="Premium Bitcoin merchandise, live BTC price tracking, and crypto culture. Shop exclusive Satoshi Nakamoto sculptures and Bitcoin t-shirts.">
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="We're All Satoshi Now - Bitcoin Merch Store">
+    <meta property="og:description" content="Premium Bitcoin merchandise and live BTC price tracking">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://wereallatoshinow.com">
+    
+    <!-- Favicon -->
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>">
+    
+    <!-- External Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script src="https://js.stripe.com/v3/"></script>
+    
+    <style>
+        /* CSS Variables */
+        :root {
+            --bitcoin-orange: #f7931a;
+            --charcoal: #333333;
+            --light-gray: #f5f5f5;
+            --white: #ffffff;
+            --shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --border-radius: 8px;
+        }
+
+        /* Reset & Base */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+            color: var(--charcoal);
+            background-color: var(--white);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Header */
+        .header {
+            background: var(--white);
+            box-shadow: var(--shadow);
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 0;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--bitcoin-orange);
+            text-decoration: none;
+        }
+
+        .nav {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+
+        .nav a {
+            text-decoration: none;
+            color: var(--charcoal);
+            font-weight: 500;
+            transition: color 0.3s;
+        }
+
+        .nav a:hover {
+            color: var(--bitcoin-orange);
+        }
+
+        .cart-icon {
+            position: relative;
+            background: var(--bitcoin-orange);
+            color: white;
+            border: none;
+            padding: 0.5rem;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-size: 1.1rem;
+        }
+
+        .cart-count {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: var(--charcoal);
+            color: white;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Hero Section */
+        .hero {
+            background: linear-gradient(135deg, var(--bitcoin-orange), #ff6b35);
+            color: white;
+            text-align: center;
+            padding: 120px 0 80px;
+            margin-top: 80px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '₿';
+            position: absolute;
+            font-size: 20rem;
+            opacity: 0.1;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: rotate 20s linear infinite;
+        }
+
+        @keyframes rotate {
+            from { transform: translate(-50%, -50%) rotate(0deg); }
+            to { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+
+        .hero-title {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 2rem;
+            opacity: 0.9;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Price Ticker */
+        .price-ticker {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 2rem;
+            position: relative;
+            z-index: 1;
+        }
+
+        .price-card {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(10px);
+            padding: 1rem 2rem;
+            border-radius: var(--border-radius);
+            text-align: center;
+            min-width: 150px;
+        }
+
+        .price-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .price-change {
+            font-size: 0.9rem;
+            padding: 0.2rem 0.5rem;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .price-change.positive {
+            background: rgba(34, 197, 94, 0.2);
+            color: #16a34a;
+        }
+
+        .price-change.negative {
+            background: rgba(239, 68, 68, 0.2);
+            color: #dc2626;
+        }
+
+        /* Section Styles */
+        .section {
+            padding: 4rem 0;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 3rem;
+            color: var(--charcoal);
+        }
+
+        /* Product Grid */
+        .product-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 2rem;
+            margin-bottom: 2rem;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .product-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+
+        .product-image {
+            width: 100%;
+            height: 250px;
+            background: var(--light-gray);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            color: var(--bitcoin-orange);
+        }
+
+        .product-info {
+            padding: 1.5rem;
+        }
+
+        .product-name {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .product-description {
+            color: #666;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+        }
+
+        .product-price {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--bitcoin-orange);
+            margin-bottom: 1rem;
+        }
+
+        .product-options {
+            margin-bottom: 1rem;
+        }
+
+        .product-options select {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+        }
+
+        .btn {
+            background: var(--bitcoin-orange);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 500;
+            transition: background 0.3s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #e6821a;
+        }
+
+        .btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* News Feed */
+        .news-grid {
+            display: grid;
+            gap: 1.5rem;
+        }
+
+        .news-item {
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 1.5rem;
+            border-left: 4px solid var(--bitcoin-orange);
+        }
+
+        .news-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .news-title a {
+            color: var(--charcoal);
+            text-decoration: none;
+        }
+
+        .news-title a:hover {
+            color: var(--bitcoin-orange);
+        }
+
+        .news-summary {
+            color: #666;
+            margin-bottom: 0.5rem;
+            line-height: 1.5;
+        }
+
+        .news-meta {
+            font-size: 0.8rem;
+            color: #999;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        /* Cart Sidebar */
+        .cart-sidebar {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 400px;
+            height: 100vh;
+            background: white;
+            box-shadow: -4px 0 15px rgba(0, 0, 0, 0.1);
+            transition: right 0.3s;
+            z-index: 1001;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .cart-sidebar.open {
+            right: 0;
+        }
+
+        .cart-header {
+            padding: 1rem;
+            border-bottom: 1px solid #eee;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .cart-close {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        .cart-content {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .cart-item {
+            display: flex;
+            gap: 1rem;
+            padding: 1rem 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .cart-item-image {
+            width: 60px;
+            height: 60px;
+            background: var(--light-gray);
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--bitcoin-orange);
+        }
+
+        .cart-item-info {
+            flex: 1;
+        }
+
+        .cart-item-name {
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+
+        .cart-item-price {
+            color: var(--bitcoin-orange);
+            font-weight: bold;
+        }
+
+        .quantity-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+        }
+
+        .quantity-btn {
+            background: var(--light-gray);
+            border: none;
+            width: 30px;
+            height: 30px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .cart-footer {
+            padding: 1rem;
+            border-top: 1px solid #eee;
+        }
+
+        .cart-total {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--charcoal);
+            color: white;
+            text-align: center;
+            padding: 2rem 0;
+        }
+
+        .footer-links {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .footer-links a {
+            color: white;
+            text-decoration: none;
+        }
+
+        .footer-links a:hover {
+            color: var(--bitcoin-orange);
+        }
+
+        /* Loading States */
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: #666;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid var(--bitcoin-orange);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .nav {
+                gap: 1rem;
+            }
+
+            .nav a {
+                display: none;
+            }
+
+            .hero-title {
+                font-size: 2rem;
+            }
+
+            .price-ticker {
+                flex-direction: column;
+                align-items: center;
+                gap: 1rem;
+            }
+
+            .cart-sidebar {
+                width: 100%;
+                right: -100%;
+            }
+
+            .section-title {
+                font-size: 2rem;
+            }
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 100px;
+            right: 20px;
+            background: var(--bitcoin-orange);
+            color: white;
+            padding: 1rem;
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            z-index: 1002;
+            transform: translateX(400px);
+            transition: transform 0.3s;
+        }
+
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        /* Modal */
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1003;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <a href="#" class="logo">₿ We're All Satoshi Now</a>
+                <nav class="nav">
+                    <a href="#merch">Merch</a>
+                    <a href="#news">News</a>
+                    <a href="#about">About</a>
+                    <button class="cart-icon" onclick="toggleCart()">
+                        🛒
+                        <span class="cart-count" id="cartCount">0</span>
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <h1 class="hero-title">WE'RE ALL SATOSHI NOW</h1>
+            <p class="hero-subtitle">Premium Bitcoin merchandise and live market data</p>
+            
+            <div class="price-ticker">
+                <div class="price-card">
+                    <div class="price-value" id="btcUsdPrice">Loading...</div>
+                    <div>USD</div>
+                </div>
+                <div class="price-card">
+                    <div class="price-value" id="btcEurPrice">Loading...</div>
+                    <div>EUR</div>
+                </div>
+                <div class="price-card">
+                    <div class="price-change" id="priceChange24h">Loading...</div>
+                    <div>24h Change</div>
+                </div>
+                <div class="price-card">
+                    <div class="price-change" id="priceChange7d">Loading...</div>
+                    <div>7d Change</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Merch Section -->
+    <section class="section" id="merch">
+        <div class="container">
+            <h2 class="section-title">Premium Bitcoin Merchandise</h2>
+            <div class="product-grid" id="productGrid">
+                <!-- Products will be loaded here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- News Section -->
+    <section class="section" id="news">
+        <div class="container">
+            <h2 class="section-title">Latest Bitcoin News</h2>
+            <div class="news-grid" id="newsGrid">
+                <div class="loading">
+                    <div class="spinner"></div>
+                    Loading latest Bitcoin news...
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section class="section" id="about">
+        <div class="container">
+            <h2 class="section-title">About Us</h2>
+            <div style="max-width: 800px; margin: 0 auto; text-align: center; line-height: 1.8;">
+                <p>We celebrate Bitcoin culture through premium merchandise and community. From exclusive Satoshi Nakamoto sculptures to Bitcoin-themed apparel, every piece tells the story of financial freedom and decentralization.</p>
+                <br>
+                <p>Whether you're a long-time HODLer or new to the Bitcoin revolution, you belong here. Because in the end, we're all Satoshi now.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Cart Sidebar -->
+    <div class="cart-sidebar" id="cartSidebar">
+        <div class="cart-header">
+            <h3>Shopping Cart</h3>
+            <button class="cart-close" onclick="toggleCart()">×</button>
+        </div>
+        <div class="cart-content" id="cartContent">
+            <p style="text-align: center; color: #666; padding: 2rem;">Your cart is empty</p>
+        </div>
+        <div class="cart-footer">
+            <div class="cart-total" id="cartTotal">Total: $0.00</div>
+            <button class="btn" onclick="checkout()" id="checkoutBtn" disabled>Checkout</button>
+        </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-links">
+                <a href="#privacy">Privacy Policy</a>
+                <a href="#terms">Terms of Service</a>
+                <a href="#contact">Contact</a>
+                <a href="#shipping">Shipping</a>
+            </div>
+            <p>&copy; 2025 We're All Satoshi Now. Celebrating Bitcoin culture since 2024.</p>
+        </div>
+    </footer>
+
+    <!-- Notification -->
+    <div class="notification" id="notification"></div>
+
+    <!-- Checkout Modal -->
+    <div class="modal" id="checkoutModal">
+        <div class="modal-content">
+            <h3>Checkout</h3>
+            <p>Complete your purchase with Stripe</p>
+            <div id="card-element" style="margin: 1rem 0; padding: 1rem; border: 1px solid #ccc; border-radius: 4px;"></div>
+            <div style="display: flex; gap: 1rem; margin-top: 1rem;">
+                <button class="btn" onclick="closeCheckoutModal()" style="background: #666;">Cancel</button>
+                <button class="btn" onclick="processPayment()">Pay Now</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global State
+        let cart = [];
+        let products = [];
+        let bitcoinPrice = {};
+
+        // Product Data
+        const productData = [
+            {
+                id: 'tshirt-orange',
+                name: 'We Are All Satoshi T-Shirt',
+                description: 'Premium cotton t-shirt celebrating Bitcoin culture',
+                price: 29.99,
+                category: 'tshirt',
+                image: '👕',
+                variants: [
+                    { size: 'S', color: 'Orange' },
+                    { size: 'M', color: 'Orange' },
+                    { size: 'L', color: 'Orange' },
+                    { size: 'XL', color: 'Orange' }
+                ]
+            },
+            {
+                id: 'tshirt-black',
+                name: 'Satoshi Nakamoto T-Shirt',
+                description: 'Minimalist design honoring the Bitcoin creator',
+                price: 32.99,
+                category: 'tshirt',
+                image: '👕',
+                variants: [
+                    { size: 'S', color: 'Black' },
+                    { size: 'M', color: 'Black' },
+                    { size: 'L', color: 'Black' },
+                    { size: 'XL', color: 'Black' }
+                ]
+            },
+            {
+                id: 'sculpture-001',
+                name: 'Satoshi Sculpture #001',
+                description: 'Limited edition bronze sculpture (25 pieces)',
+                price: 199.00,
+                category: 'sculpture',
+                image: '🗿',
+                variants: [{ edition: '1/25', material: 'Bronze' }],
+                dimensions: '6" × 4" × 8"',
+                weight: '2.3 lbs'
+            },
+            {
+                id: 'sculpture-002',
+                name: 'Bitcoin Genesis Block',
+                description: 'Artistic representation of the first block',
+                price: 299.00,
+                category: 'sculpture',
+                image: '⬜',
+                variants: [{ edition: '1/10', material: 'Steel' }],
+                dimensions: '8" × 8" × 2"',
+                weight: '5.1 lbs'
+            },
+            {
+                id: 'hoodie-orange',
+                name: 'Bitcoin Maximalist Hoodie',
+                description: 'Warm hoodie for the long-term believers',
+                price: 59.99,
+                category: 'tshirt',
+                image: '🧥',
+                variants: [
+                    { size: 'S', color: 'Orange' },
+                    { size: 'M', color: 'Orange' },
+                    { size: 'L', color: 'Orange' },
+                    { size: 'XL', color: 'Orange' }
+                ]
+            },
+            {
+                id: 'cap-black',
+                name: 'Stack Sats Cap',
+                description: 'Embroidered cap for the dedicated stacker',
+                price: 24.99,
+                category: 'tshirt',
+                image: '🧢',
+                variants: [
+                    { size: 'One Size', color: 'Black' },
+                    { size: 'One Size', color: 'Orange' }
+                ]
+            }
+        ];
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', function() {
+            loadProducts();
+            fetchBitcoinPrice();
+            fetchBitcoinNews();
+            
+            // Update price every 30 seconds
+            setInterval(fetchBitcoinPrice, 30000);
+            
+            // Update news every 15 minutes
+            setInterval(fetchBitcoinNews, 900000);
+        });
+
+        // Bitcoin Price Functions
+        async function fetchBitcoinPrice() {
+            try {
+                const response = await axios.get('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,eur&include_24hr_change=true&include_7d_change=true');
+                const data = response.data.bitcoin;
+                
+                bitcoinPrice = {
+                    usd: data.usd,
+                    eur: data.eur,
+                    change24h: data.usd_24h_change,
+                    change7d: data.usd_7d_change
+                };
+                
+                updatePriceDisplay();
+            } catch (error) {
+                console.error('Failed to fetch Bitcoin price:', error);
+                // Fallback data
+                bitcoinPrice = {
+                    usd: 67234,
+                    eur: 61456,
+                    change24h: 2.34,
+                    change7d: -1.23
+                };
+                updatePriceDisplay();
+            }
+        }
+
+        function updatePriceDisplay() {
+            document.getElementById('btcUsdPrice').textContent = `$${bitcoinPrice.usd?.toLocaleString() || 'N/A'}`;
+            document.getElementById('btcEurPrice').textContent = `€${bitcoinPrice.eur?.toLocaleString() || 'N/A'}`;
+            
+            const change24h = document.getElementById('priceChange24h');
+            const change7d = document.getElementById('priceChange7d');
+            
+            if (bitcoinPrice.change24h !== undefined) {
+                change24h.textContent = `${bitcoinPrice.change24h > 0 ? '+' : ''}${bitcoinPrice.change24h.toFixed(2)}%`;
+                change24h.className = `price-change ${bitcoinPrice.change24h > 0 ? 'positive' : 'negative'}`;
+            }
+            
+            if (bitcoinPrice.change7d !== undefined) {
+                change7d.textContent = `${bitcoinPrice.change7d > 0 ? '+' : ''}${bitcoinPrice.change7d.toFixed(2)}%`;
+                change7d.className = `price-change ${bitcoinPrice.change7d > 0 ? 'positive' : 'negative'}`;
+            }
+        }
+
+        // Bitcoin News Functions
+        async function fetchBitcoinNews() {
+            try {
+                // Using a news aggregator API (in production, you'd use NewsAPI or similar)
+                // For demo purposes, we'll use mock data
+                const mockNews = [
+                    {
+                        title: "Bitcoin ETF Sees Record $1.2B Inflows This Week",
+                        summary: "Institutional adoption continues as spot Bitcoin ETFs attract unprecedented investment flows.",
+                        url: "https://example.com/news/1",
+                        source: "CoinDesk",
+                        publishedAt: new Date(Date.now() - 3600000)
+                    },
+                    {
+                        title: "Lightning Network Reaches 5,000 Bitcoin Capacity",
+                        summary: "The Lightning Network hits new milestone as adoption grows among merchants and users.",
+                        url: "https://example.com/news/2",
+                        source: "Bitcoin Magazine",
+                        publishedAt: new Date(Date.now() - 7200000)
+                    },
+                    {
+                        title: "Mining Hashrate Hits New All-Time High",
+                        summary: "Bitcoin network security reaches unprecedented levels as mining operations expand globally.",
+                        url: "https://example.com/news/3",
+                        source: "Cointelegraph",
+                        publishedAt: new Date(Date.now() - 10800000)
+                    },
+                    {
+                        title: "El Salvador Adds 500 BTC to Treasury",
+                        summary: "President Bukele announces another Bitcoin purchase as the country continues its Bitcoin strategy.",
+                        url: "https://example.com/news/4",
+                        source: "Bitcoin Magazine",
+                        publishedAt: new Date(Date.now() - 14400000)
+                    },
+                    {
+                        title: "Major Bank Launches Bitcoin Custody Service",
+                        summary: "Traditional financial institution enters Bitcoin space with institutional custody offering.",
+                        url: "https://example.com/news/5",
+                        source: "CoinDesk",
+                        publishedAt: new Date(Date.now() - 18000000)
+                    }
+                ];
+                
+                displayNews(mockNews);
+            } catch (error) {
+                console.error('Failed to fetch Bitcoin news:', error);
+                document.getElementById('newsGrid').innerHTML = '<p class="loading">Failed to load news. Please try again later.</p>';
+            }
+        }
+
+        function displayNews(articles) {
+            const newsGrid = document.getElementById('newsGrid');
+            newsGrid.innerHTML = articles.map(article => `
+                <div class="news-item">
+                    <h3 class="news-title">
+                        <a href="${addUTMTracking(article.url)}" target="_blank" rel="noopener">
+                            ${article.title}
+                        </a>
+                    </h3>
+                    <p class="news-summary">${article.summary}</p>
+                    <div class="news-meta">
+                        <span>${article.source}</span>
+                        <span>${timeAgo(article.publishedAt)}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function addUTMTracking(url) {
+            const separator = url.includes('?') ? '&' : '?';
+            return `${url}${separator}utm_source=wereallatoshinow&utm_medium=website&utm_campaign=news_feed`;
+        }
+
+        function timeAgo(date) {
+            const now = new Date();
+            const diff = now - date;
+            const hours = Math.floor(diff / 3600000);
+            
+            if (hours < 1) return 'Just now';
+            if (hours === 1) return '1 hour ago';
+            if (hours < 24) return `${hours} hours ago`;
+            
+            const days = Math.floor(hours / 24);
+            if (days === 1) return '1 day ago';
+            return `${days} days ago`;
+        }
+
+        // Product Functions
+        function loadProducts() {
+            products = productData;
+            displayProducts();
+        }
+
+        function displayProducts() {
+            const productGrid = document.getElementById('productGrid');
+            productGrid.innerHTML = products.map(product => `
+                <div class="product-card">
+                    <div class="product-image">${product.image}</div>
+                    <div class="product-info">
+                        <h3 class="product-name">${product.name}</h3>
+                        <p class="product-description">${product.description}</p>
+                        ${product.dimensions ? `<p style="font-size: 0.8rem; color: #666;">Dimensions: ${product.dimensions}</p>` : ''}
+                        ${product.weight ? `<p style="font-size: 0.8rem; color: #666;">Weight: ${product.weight}</p>` : ''}
+                        <div class="product-price">$${product.price.toFixed(2)}</div>
+                        <div class="product-options">
+                            ${generateVariantOptions(product)}
+                        </div>
+                        <button class="btn" onclick="addToCart('${product.id}')">Add to Cart</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function generateVariantOptions(product) {
+            if (product.variants.length === 0) return '';
+            
+            const hasSize = product.variants.some(v => v.size);
+            const hasColor = product.variants.some(v => v.color);
+            const hasEdition = product.variants.some(v => v.edition);
+            
+            let html = '';
+            
+            if (hasSize) {
+                const sizes = [...new Set(product.variants.map(v => v.size).filter(Boolean))];
+                html += `
+                    <select id="size-${product.id}">
+                        <option value="">Select Size</option>
+                        ${sizes.map(size => `<option value="${size}">${size}</option>`).join('')}
+                    </select>
+                `;
+            }
+            
+            if (hasColor) {
+                const colors = [...new Set(product.variants.map(v => v.color).filter(Boolean))];
+                html += `
+                    <select id="color-${product.id}">
+                        <option value="">Select Color</option>
+                        ${colors.map(color => `<option value="${color}">${color}</option>`).join('')}
+                    </select>
+                `;
+            }
+            
+            if (hasEdition) {
+                html += `<p style="font-size: 0.9rem; color: #666;">Limited Edition: ${product.variants[0].edition}</p>`;
+            }
+            
+            return html;
+        }
+
+        // Cart Functions
+        function addToCart(productId) {
+            const product = products.find(p => p.id === productId);
+            if (!product) return;
+            
+            // Get selected variants
+            const sizeSelect = document.getElementById(`size-${productId}`);
+            const colorSelect = document.getElementById(`color-${productId}`);
+            
+            const selectedSize = sizeSelect ? sizeSelect.value : null;
+            const selectedColor = colorSelect ? colorSelect.value : null;
+            
+            // Validate required selections
+            if (product.variants.some(v => v.size) && !selectedSize) {
+                showNotification('Please select a size');
+                return;
+            }
+            
+            if (product.variants.some(v => v.color) && !selectedColor) {
+                showNotification('Please select a color');
+                return;
+            }
+            
+            // Create cart item
+            const cartItem = {
+                id: `${productId}-${selectedSize || ''}-${selectedColor || ''}`,
+                productId: productId,
+                name: product.name,
+                price: product.price,
+                image: product.image,
+                size: selectedSize,
+                color: selectedColor,
+                quantity: 1
+            };
+            
+            // Check if item already exists in cart
+            const existingItemIndex = cart.findIndex(item => item.id === cartItem.id);
+            
+            if (existingItemIndex > -1) {
+                cart[existingItemIndex].quantity += 1;
+            } else {
+                cart.push(cartItem);
+            }
+            
+            updateCartDisplay();
+            showNotification(`${product.name} added to cart!`);
+        }
+
+        function removeFromCart(itemId) {
+            cart = cart.filter(item => item.id !== itemId);
+            updateCartDisplay();
+        }
+
+        function updateQuantity(itemId, change) {
+            const item = cart.find(item => item.id === itemId);
+            if (!item) return;
+            
+            item.quantity += change;
+            
+            if (item.quantity <= 0) {
+                removeFromCart(itemId);
+            } else {
+                updateCartDisplay();
+            }
+        }
+
+        function updateCartDisplay() {
+            const cartCount = document.getElementById('cartCount');
+            const cartContent = document.getElementById('cartContent');
+            const cartTotal = document.getElementById('cartTotal');
+            const checkoutBtn = document.getElementById('checkoutBtn');
+            
+            const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
+            const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            cartCount.textContent = totalItems;
+            
+            if (cart.length === 0) {
+                cartContent.innerHTML = '<p style="text-align: center; color: #666; padding: 2rem;">Your cart is empty</p>';
+                checkoutBtn.disabled = true;
+            } else {
+                cartContent.innerHTML = cart.map(item => `
+                    <div class="cart-item">
+                        <div class="cart-item-image">${item.image}</div>
+                        <div class="cart-item-info">
+                            <div class="cart-item-name">${item.name}</div>
+                            ${item.size ? `<div style="font-size: 0.8rem; color: #666;">Size: ${item.size}</div>` : ''}
+                            ${item.color ? `<div style="font-size: 0.8rem; color: #666;">Color: ${item.color}</div>` : ''}
+                            <div class="cart-item-price">$${(item.price * item.quantity).toFixed(2)}</div>
+                            <div class="quantity-controls">
+                                <button class="quantity-btn" onclick="updateQuantity('${item.id}', -1)">-</button>
+                                <span>${item.quantity}</span>
+                                <button class="quantity-btn" onclick="updateQuantity('${item.id}', 1)">+</button>
+                                <button onclick="removeFromCart('${item.id}')" style="margin-left: 1rem; background: none; border: none; color: #999; cursor: pointer;">🗑️</button>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                checkoutBtn.disabled = false;
+            }
+            
+            cartTotal.textContent = `Total: $${totalPrice.toFixed(2)}`;
+        }
+
+        function toggleCart() {
+            const cartSidebar = document.getElementById('cartSidebar');
+            cartSidebar.classList.toggle('open');
+        }
+
+        // Checkout Functions
+        function checkout() {
+            if (cart.length === 0) return;
+            
+            // In a real application, you would integrate with Stripe here
+            document.getElementById('checkoutModal').classList.add('show');
+            
+            // Initialize Stripe (you would need to add your publishable key)
+            // const stripe = Stripe('pk_test_your_stripe_key');
+            // const elements = stripe.elements();
+            // const cardElement = elements.create('card');
+            // cardElement.mount('#card-element');
+        }
+
+        function closeCheckoutModal() {
+            document.getElementById('checkoutModal').classList.remove('show');
+        }
+
+        function processPayment() {
+            // Mock payment processing
+            showNotification('Payment processing... This is a demo!');
+            
+            setTimeout(() => {
+                cart = [];
+                updateCartDisplay();
+                closeCheckoutModal();
+                toggleCart();
+                showNotification('Order placed successfully! (Demo mode)');
+            }, 2000);
+        }
+
+        // Utility Functions
+        function showNotification(message) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // Stripe Integration (placeholder)
+        // In production, you would initialize Stripe with your publishable key
+        // const stripe = Stripe('pk_test_your_stripe_publishable_key_here');
+
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+
+        // Close cart when clicking outside
+        document.addEventListener('click', function(e) {
+            const cartSidebar = document.getElementById('cartSidebar');
+            const cartIcon = document.querySelector('.cart-icon');
+            
+            if (!cartSidebar.contains(e.target) && !cartIcon.contains(e.target) && cartSidebar.classList.contains('open')) {
+                toggleCart();
+            }
+        });
+
+        // Add keyboard navigation
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                const cartSidebar = document.getElementById('cartSidebar');
+                const checkoutModal = document.getElementById('checkoutModal');
+                
+                if (cartSidebar.classList.contains('open')) {
+                    toggleCart();
+                }
+                
+                if (checkoutModal.classList.contains('show')) {
+                    closeCheckoutModal();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
